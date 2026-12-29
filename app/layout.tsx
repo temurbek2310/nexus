@@ -14,8 +14,16 @@ const space_Grotesk = Space_Grotesk({
 })
 
 export const metadata: Metadata = {
+	metadataBase: new URL("https://nexus-phi-jet.vercel.app"),
 	title: 'NEXUS | Premium E-Commerce',
 	description: "Eng so'nggi va innovatsion texnologiyalar do'koni.",
+	openGraph: {
+		type: "website",
+		siteName: "NEXUS",
+		locale: "uz_UZ",
+		images: [{ url: "/og.jpg", width: 1200, height: 630, type: "image/jpeg", alt: "NEXUS yozuvi va fotoapparat" }],
+	},
+	twitter: { card: "summary_large_image" },
 }
 
 export default function RootLayout({
