@@ -1,5 +1,6 @@
 'use server'
 
+import { requireAdmin } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
 import { connection } from 'next/server'
 import Coupon from '../models/coupon.model'
@@ -19,6 +20,7 @@ export interface ICoupon {
 // Barcha kuponlarni olish
 export async function getCoupons(): Promise<ICoupon[]> {
 	try {
+		await requireAdmin()
 		await connection()
 		await connectToDatabase()
 		const coupons = await Coupon.find().sort({ createdAt: -1 })
@@ -42,6 +44,7 @@ export async function getCoupons(): Promise<ICoupon[]> {
 // Yangi kupon yaratish
 export async function createCoupon(data: Partial<ICoupon>) {
 	try {
+		await requireAdmin()
 		await connectToDatabase()
 		const newCoupon = await Coupon.create(data)
 		revalidatePath('/admin/coupons')
@@ -56,6 +59,7 @@ export async function createCoupon(data: Partial<ICoupon>) {
 // Kuponni tahrirlash
 export async function updateCoupon(id: string, data: Partial<ICoupon>) {
 	try {
+		await requireAdmin()
 		await connectToDatabase()
 		const updatedCoupon = await Coupon.findByIdAndUpdate(id, data, {
 			new: true,
@@ -72,6 +76,7 @@ export async function updateCoupon(id: string, data: Partial<ICoupon>) {
 // Kuponni o'chirish
 export async function deleteCoupon(id: string) {
 	try {
+		await requireAdmin()
 		await connectToDatabase()
 		await Coupon.findByIdAndDelete(id)
 		revalidatePath('/admin/coupons')

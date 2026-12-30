@@ -60,10 +60,10 @@ export default function UsersClient({ initialData, query }: UsersClientProps) {
 	}
 
 	// ROLNI O'ZGARTIRISH
-	const handleToggleRole = async (id: string, currentRole: string) => {
+	const handleToggleRole = async (id: string) => {
 		setIsPending(true)
 		try {
-			await toggleUserRole(id, currentRole)
+			await toggleUserRole(id)
 		} catch (error) {
 			console.error("Rolni o'zgartirishda xatolik:", error)
 		} finally {
@@ -219,7 +219,7 @@ export default function UsersClient({ initialData, query }: UsersClientProps) {
 													description={`Rostdan ham bu foydalanuvchini ${user.role === 'admin' ? 'Oddiy mijoz (User)' : 'Admin'} qilmoqchimisiz?`}
 													confirmText='Tasdiqlash'
 													onConfirm={() =>
-														handleToggleRole(user._id, user.role)
+														handleToggleRole(user._id)
 													}
 												>
 													<div className='inline-flex items-center justify-center h-8 px-3 rounded-lg border border-gray-200 text-[11px] font-bold text-gray-500 hover:text-black hover:border-black bg-white shadow-sm transition-all opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 cursor-pointer'>

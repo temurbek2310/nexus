@@ -1,11 +1,14 @@
+import { requireAdminPage } from '@/lib/auth'
 import AdminNavbar from './_components/AdminNavbar'
 import AdminSidebar from './_components/AdminSidebar'
 
-export default function AdminLayout({
+export default async function AdminLayout({
 	children,
 }: {
 	children: React.ReactNode
 }) {
+	await requireAdminPage()
+
 	return (
 		<div className='min-h-screen bg-gray-50/30 flex'>
 			{/* Chap Sidebar */}

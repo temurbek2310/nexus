@@ -4,7 +4,7 @@ import { createPaymentIntent } from '@/lib/actions/payments.actions'
 import { useCartStore } from '@/store/useCartStore'
 import { Elements } from '@stripe/react-stripe-js'
 import { loadStripe } from '@stripe/stripe-js'
-import { useMemo, useState, useTransition } from 'react'
+import { useState, useTransition } from 'react'
 import AddressStep from './AddressStep'
 import PaymentStep from './PaymentStep'
 
@@ -22,6 +22,14 @@ interface Address {
 	isDefault: boolean
 }
 
+interface Totals {
+	subtotal: number
+	tax: number
+	shipping: number
+	total: number
+	savings: number
+}
+
 interface CheckoutClientProps {
 	initialAddresses: Address[]
 }
@@ -37,28 +45,12 @@ export default function CheckoutClient({
 	const [step, setStep] = useState<1 | 2>(1)
 	const [clientSecret, setClientSecret] = useState<string | null>(null)
 	const [orderId, setOrderId] = useState<string | null>(null) // <--- QO'SHILDI
+	// Serverda hisoblangan, haqiqatan yechiladigan summalar
+	const [totals, setTotals] = useState<Totals | null>(null)
 	const [isPending, startTransition] = useTransition()
 	const [errorMsg, setErrorMsg] = useState('')
 
 	const cartItems = useCartStore(state => state.items)
-
-	const { subtotal, tax, shipping, total, savings } = useMemo(() => {
-		const subtotal = cartItems.reduce(
-			(acc, item) => acc + item.price * item.quantity,
-			0,
-		)
-		const tax = subtotal * 0.12
-		const shipping = subtotal > 0 ? 15 : 0
-		const savings = cartItems.reduce((acc, item) => {
-			const oldPrice = item.oldPrice ? Number(item.oldPrice) : item.price
-			return (
-				acc +
-				(oldPrice > item.price ? (oldPrice - item.price) * item.quantity : 0)
-			)
-		}, 0)
-		const total = subtotal + tax + shipping
-		return { subtotal, tax, shipping, total, savings }
-	}, [cartItems])
 
 	const handleProceedToPayment = () => {
 		if (!selectedAddressId) {
@@ -70,15 +62,17 @@ export default function CheckoutClient({
 			try {
 				const res = await createPaymentIntent({
 					addressId: selectedAddressId,
-					cartItems,
-					subtotal,
-					tax,
-					shipping,
-					total,
-					savings,
+					items: cartItems.map(({ id, quantity }) => ({ id, quantity })),
 				})
 
-				if (res?.clientSecret && res?.orderId) {
+				if ('error' in res) {
+					setErrorMsg(res.error ?? 'Xatolik yuz berdi')
+					return
+				}
+
+				if (res.clientSecret) {
+					setErrorMsg('')
+					setTotals(res.totals)
 					setClientSecret(res.clientSecret)
 					setOrderId(res.orderId) // <--- orderId saqlanadi
 					setStep(2)
@@ -119,15 +113,11 @@ export default function CheckoutClient({
 						/>
 					)}
 
-					{step === 2 && clientSecret && orderId && (
+					{step === 2 && clientSecret && orderId && totals && (
 						<Elements stripe={stripePromise} options={{ clientSecret }}>
 							<PaymentStep
 								orderId={orderId}
-								total={total}
-								subtotal={subtotal}
-								tax={tax}
-								shipping={shipping}
-								savings={savings}
+								{...totals}
 								onBack={() => setStep(1)}
 							/>
 						</Elements>

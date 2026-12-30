@@ -46,6 +46,10 @@ export default function SuccessClient() {
 			try {
 				// Yangilangan funksiya endi hamma ma'lumotni (order + transaction) qaytaradi
 				const data = await completeOrder(orderId!)
+				if ('error' in data) {
+					setError(data.error ?? "To'lovni tasdiqlashda xatolik")
+					return
+				}
 				setOrderData(data)
 				if (clearCart) clearCart()
 			} catch (err: any) {

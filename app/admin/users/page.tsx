@@ -1,4 +1,5 @@
 import { getUsers } from '@/lib/actions/user.actions'
+import { requireAdminPage } from '@/lib/auth'
 import { Suspense } from 'react'
 import UsersClient from './_components/UserClient'
 
@@ -19,7 +20,9 @@ async function UsersData({ searchParams }: PageProps) {
 	return <UsersClient initialData={data} query={query} />
 }
 
-export default function AdminUsersPage({ searchParams }: PageProps) {
+export default async function AdminUsersPage({ searchParams }: PageProps) {
+	await requireAdminPage()
+
 	return (
 		<Suspense
 			fallback={

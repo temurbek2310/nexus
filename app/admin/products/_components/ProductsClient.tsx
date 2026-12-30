@@ -100,7 +100,10 @@ export default function ProductsClient({
 		// Category object (populate bo'lgan) ni id ga aylantirib yuboramiz (Edit qilishda category faqat ID so'raydi)
 		const formattedProduct = {
 			...product,
-			category: product.category?._id || product.category,
+			category:
+				typeof product.category === 'string'
+					? product.category
+					: product.category?._id,
 		}
 		setEditingProduct(formattedProduct)
 		setIsSheetOpen(true)
@@ -289,7 +292,9 @@ export default function ProductsClient({
 													</span>
 													<span className='flex items-center text-[11px] font-semibold text-gray-400 mt-1 uppercase tracking-wider'>
 														<Tag className='w-3 h-3 mr-1.5' />
-														{product.category?.title || 'Kategoriyasiz'}
+														{(typeof product.category === 'string'
+															? product.category
+															: product.category?.title) || 'Kategoriyasiz'}
 													</span>
 												</div>
 											</td>

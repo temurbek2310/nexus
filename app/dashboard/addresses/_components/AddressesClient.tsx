@@ -22,12 +22,10 @@ import AddressSheet, { IAddress } from './AddressSheet'
 
 interface AddressesClientProps {
 	initialAddresses: IAddress[]
-	clerkId: string
 }
 
 export default function AddressesClient({
 	initialAddresses,
-	clerkId,
 }: AddressesClientProps) {
 	const [searchTerm, setSearchTerm] = useState<string>('')
 	const [isSheetOpen, setIsSheetOpen] = useState<boolean>(false)
@@ -78,7 +76,7 @@ export default function AddressesClient({
 	const handleSetDefault = async (id: string) => {
 		setIsSettingDefault(id)
 		try {
-			await setAsDefaultAddress(id, clerkId)
+			await setAsDefaultAddress(id)
 		} catch (error) {
 			console.error(error)
 		} finally {
@@ -91,7 +89,6 @@ export default function AddressesClient({
 			<AddressSheet
 				isOpen={isSheetOpen}
 				setIsOpen={setIsSheetOpen}
-				clerkId={clerkId}
 				initialData={editingAddress}
 			/>
 

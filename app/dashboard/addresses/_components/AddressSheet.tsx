@@ -27,14 +27,12 @@ export interface IAddress {
 interface AddressSheetProps {
 	isOpen: boolean
 	setIsOpen: (val: boolean) => void
-	clerkId: string
 	initialData?: IAddress | null
 }
 
 export default function AddressSheet({
 	isOpen,
 	setIsOpen,
-	clerkId,
 	initialData,
 }: AddressSheetProps) {
 	const [isLoading, setIsLoading] = useState<boolean>(false)
@@ -91,9 +89,9 @@ export default function AddressSheet({
 
 		try {
 			if (isEditing && initialData?._id) {
-				await updateAddress(initialData._id, addressData, clerkId)
+				await updateAddress(initialData._id, addressData)
 			} else {
-				await createAddress(addressData, clerkId)
+				await createAddress(addressData)
 			}
 			setIsOpen(false)
 		} catch (error) {

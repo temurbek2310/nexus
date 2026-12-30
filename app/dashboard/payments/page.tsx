@@ -1,14 +1,17 @@
+import { getCurrentUser } from '@/lib/auth'
+import '@/lib/models/order.model'
 import Transaction from '@/lib/models/transaction.model'
-import { connectToDatabase } from '@/lib/mongoose'
+import { redirect } from 'next/navigation'
 import PaymentsClient from './_components/payments-client'
 
 export const dynamic = 'force-dynamic'
 
-export default async function AdminPaymentsPage() {
-	await connectToDatabase()
+export default async function PaymentsPage() {
+	const user = await getCurrentUser()
+	if (!user) redirect('/')
 
-	// Bazadan barcha tranzaksiyalarni olib kelamiz
-	const transactionsRaw = await Transaction.find()
+	// Faqat shu foydalanuvchining o'z tranzaksiyalari
+	const transactionsRaw = await Transaction.find({ user: user._id })
 		.populate({
 			path: 'order',
 			select: 'items total',

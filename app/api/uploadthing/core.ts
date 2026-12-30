@@ -1,17 +1,25 @@
-import { auth } from '@clerk/nextjs/server'
+import { requireAdmin } from '@/lib/auth'
 import { createUploadthing, type FileRouter } from 'uploadthing/next'
 import { UploadThingError } from 'uploadthing/server'
 
 const f = createUploadthing()
+
+// Rasmlarni faqat admin panel yuklaydi
+async function requireUploader() {
+	try {
+		const admin = await requireAdmin()
+		return { userId: admin.clerkId as string }
+	} catch {
+		throw new UploadThingError("Rasm yuklash uchun ruxsat yo'q")
+	}
+}
 
 export const ourFileRouter = {
 	categoryImage: f({
 		image: { maxFileSize: '4MB', maxFileCount: 1 },
 	})
 		.middleware(async () => {
-			const { userId } = await auth()
-			if (!userId) throw new UploadThingError('Iltimos, tizimga kiring!')
-			return { userId }
+			return requireUploader()
 		})
 		.onUploadComplete(async ({ file }) => {
 			// file.url ni file.ufsUrl ga o'zgartirdik:
@@ -22,9 +30,7 @@ export const ourFileRouter = {
 		image: { maxFileSize: '4MB', maxFileCount: 10 },
 	})
 		.middleware(async () => {
-			const { userId } = await auth()
-			if (!userId) throw new UploadThingError('Iltimos, tizimga kiring!')
-			return { userId }
+			return requireUploader()
 		})
 		.onUploadComplete(async ({ file }) => {
 			// Bu yerda ham file.ufsUrl ga o'zgartirdik:
