@@ -1,6 +1,7 @@
 'use server'
 
 import { requireAdmin, requireUser } from '@/lib/auth'
+import { recordCouponUse } from '@/lib/coupons'
 import '@/lib/models/address.model'
 import Order from '@/lib/models/order.model'
 import Transaction from '@/lib/models/transaction.model'
@@ -14,6 +15,13 @@ import { isValidObjectId } from 'mongoose'
 // ---------------------------------------------
 // FOYDALANUVCHILAR (USERS) UCHUN FUNKSIYALAR
 // ---------------------------------------------
+
+function completedOrder(order: unknown, transaction: unknown) {
+	return {
+		order: JSON.parse(JSON.stringify(order)),
+		transaction: JSON.parse(JSON.stringify(transaction)),
+	}
+}
 
 // Buyurtma faqat Stripe pul to'liq tushganini tasdiqlasa "To'landi" bo'ladi
 export async function completeOrder(orderId: string) {
@@ -80,13 +88,22 @@ export async function completeOrder(orderId: string) {
 			} catch (error: unknown) {
 				if ((error as { code?: number }).code !== 11000) throw error
 				transaction = await Transaction.findOne({ order: order._id })
+				// Bu to'lovni parallel so'rov yozib bo'lgan, kuponni ham o'sha hisoblaydi
+				return completedOrder(order, transaction)
+			}
+
+			// Yozuv faqat bir marta yaratilgani uchun kupon ham bir marta hisoblanadi
+			if (order.coupon) {
+				try {
+					await recordCouponUse(order.coupon)
+				} catch (error: unknown) {
+					// Mijoz pulni to'lab bo'lgan: hisoblagich xatosi unga ko'rinmasin
+					console.error('Kupon hisobini yangilashda xatolik:', error)
+				}
 			}
 		}
 
-		return {
-			order: JSON.parse(JSON.stringify(order)),
-			transaction: JSON.parse(JSON.stringify(transaction)),
-		}
+		return completedOrder(order, transaction)
 	} catch (error: unknown) {
 		console.error('Buyurtmani yakunlashda xatolik:', error)
 		return { error: "To'lovni tasdiqlashda xatolik" }

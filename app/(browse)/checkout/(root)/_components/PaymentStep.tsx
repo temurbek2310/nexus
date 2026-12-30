@@ -12,6 +12,8 @@ interface PaymentStepProps {
 	tax: number
 	shipping: number
 	savings: number
+	discount: number
+	couponCode: string
 	onBack: () => void
 }
 
@@ -22,6 +24,8 @@ export default function PaymentStep({
 	tax,
 	shipping,
 	savings,
+	discount,
+	couponCode,
 	onBack,
 }: PaymentStepProps) {
 	const stripe = useStripe()
@@ -85,6 +89,12 @@ export default function PaymentStep({
 						${subtotal.toFixed(2)}
 					</span>
 				</div>
+				{discount > 0 && (
+					<div className='flex justify-between gap-4 text-sm text-green-600 font-medium'>
+						<span className='min-w-0 break-all'>Kupon ({couponCode}):</span>
+						<span>-${discount.toFixed(2)}</span>
+					</div>
+				)}
 				<div className='flex justify-between text-sm text-gray-600'>
 					<span>Soliq (12%):</span>
 					<span className='font-semibold text-black'>${tax.toFixed(2)}</span>

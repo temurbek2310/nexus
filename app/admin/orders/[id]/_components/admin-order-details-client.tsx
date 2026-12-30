@@ -462,6 +462,16 @@ export default function AdminOrderDetailsClient({
 									${order.subtotal.toFixed(2)}
 								</span>
 							</div>
+							{order.discount > 0 && (
+								<div className='flex justify-between font-montserrat text-sm'>
+									<span className='text-gray-400 font-medium'>
+										Kupon ({order.couponCode})
+									</span>
+									<span className='font-bold text-emerald-400'>
+										-${order.discount.toFixed(2)}
+									</span>
+								</div>
+							)}
 							<div className='flex justify-between font-montserrat text-sm'>
 								<span className='text-gray-400 font-medium'>Soliq (Tax)</span>
 								<span className='font-bold text-white'>

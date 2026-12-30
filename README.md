@@ -11,7 +11,7 @@
 **Shop**
 - Catalogue with search, category and price filters, sorting and pages
 - Product pages, discounts, wishlist and a cart that is remembered in the browser
-- Checkout with saved delivery addresses and Stripe card payment
+- Checkout with saved delivery addresses, coupon codes and Stripe card payment
 
 **Customer account**
 - Orders, payments, addresses, wishlist and profile settings
@@ -65,4 +65,4 @@ store/            cart and wishlist state
 
 - If a customer closes the tab before the success page loads, the order stays unpaid.
 - Stock is not checked or reduced at checkout.
-- Coupons can be managed in the admin panel but are not applied at checkout.
+- A coupon use is counted when the payment is confirmed, so customers paying at the same moment can go slightly over its limit.

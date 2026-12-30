@@ -1,6 +1,7 @@
 'use server'
 
 import { requireAdmin } from '@/lib/auth'
+import { isCouponExpired } from '@/lib/coupons'
 import { revalidatePath } from 'next/cache'
 import { connection } from 'next/server'
 import Coupon from '../models/coupon.model'
@@ -26,9 +27,8 @@ export async function getCoupons(): Promise<ICoupon[]> {
 		const coupons = await Coupon.find().sort({ createdAt: -1 })
 
 		// Sanani tekshirib, muddati o'tganlarni avtomatik belgilash logikasi
-		const now = new Date()
 		for (const coupon of coupons) {
-			if (new Date(coupon.expiryDate) < now && coupon.status === 'Faol') {
+			if (coupon.status === 'Faol' && isCouponExpired(coupon.expiryDate)) {
 				coupon.status = "Muddat o'tgan"
 				await coupon.save()
 			}

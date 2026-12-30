@@ -1,6 +1,7 @@
 'use server'
 
 import { requireUser } from '@/lib/auth'
+import { findUsableCoupon } from '@/lib/coupons'
 import Address from '@/lib/models/address.model'
 import Order from '@/lib/models/order.model'
 import Product from '@/lib/models/product.model'
@@ -25,14 +26,16 @@ interface CheckoutProduct {
 const isId = (value: unknown): value is string =>
 	typeof value === 'string' && isValidObjectId(value)
 
-// Brauzerdan faqat mahsulot ID si va soni qabul qilinadi. Narx, nom va jami
-// summa har doim bazadan hisoblanadi.
+// Brauzerdan faqat mahsulot ID si, soni va kupon kodi qabul qilinadi. Narx,
+// nom, chegirma va jami summa har doim bazadan hisoblanadi.
 export async function createPaymentIntent({
 	addressId,
 	items,
+	couponCode,
 }: {
 	addressId: string
 	items: CheckoutItem[]
+	couponCode?: string
 }) {
 	try {
 		const user = await requireUser()
@@ -69,6 +72,12 @@ export async function createPaymentIntent({
 			}
 		}
 
+		const couponResult = couponCode ? await findUsableCoupon(couponCode) : null
+		if (couponResult && 'error' in couponResult) {
+			return { error: couponResult.error }
+		}
+		const coupon = couponResult?.coupon
+
 		const lines = products.map(product => ({
 			product,
 			quantity: quantities.get(product._id.toString())!,
@@ -79,6 +88,7 @@ export async function createPaymentIntent({
 				discountPrice: product.discountPrice,
 				quantity,
 			})),
+			coupon,
 		)
 
 		const newOrder = await Order.create({
@@ -96,6 +106,7 @@ export async function createPaymentIntent({
 				image: product.images?.[0] || '/placeholder.png',
 			})),
 			...totals,
+			...(coupon && { coupon: coupon._id, couponCode: coupon.code }),
 			paymentStatus: 'Kutilmoqda',
 			orderStatus: 'Qabul qilindi',
 		})

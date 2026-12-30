@@ -1,5 +1,6 @@
 'use client'
 
+import { Input } from '@/components/ui/input'
 import { createPaymentIntent } from '@/lib/actions/payments.actions'
 import { useCartStore } from '@/store/useCartStore'
 import { Elements } from '@stripe/react-stripe-js'
@@ -28,6 +29,7 @@ interface Totals {
 	shipping: number
 	total: number
 	savings: number
+	discount: number
 }
 
 interface CheckoutClientProps {
@@ -47,6 +49,7 @@ export default function CheckoutClient({
 	const [orderId, setOrderId] = useState<string | null>(null) // <--- QO'SHILDI
 	// Serverda hisoblangan, haqiqatan yechiladigan summalar
 	const [totals, setTotals] = useState<Totals | null>(null)
+	const [couponCode, setCouponCode] = useState('')
 	const [isPending, startTransition] = useTransition()
 	const [errorMsg, setErrorMsg] = useState('')
 
@@ -63,6 +66,7 @@ export default function CheckoutClient({
 				const res = await createPaymentIntent({
 					addressId: selectedAddressId,
 					items: cartItems.map(({ id, quantity }) => ({ id, quantity })),
+					couponCode: couponCode.trim(),
 				})
 
 				if ('error' in res) {
@@ -110,7 +114,28 @@ export default function CheckoutClient({
 							selectedAddressId={selectedAddressId}
 							onSelectAddress={setSelectedAddressId}
 							onNext={handleProceedToPayment}
-						/>
+						>
+							<div className='mt-4 flex flex-col gap-2 font-montserrat'>
+								<label
+									htmlFor='couponCode'
+									className='text-xs font-semibold uppercase text-gray-500'
+								>
+									Kupon kodi (ixtiyoriy)
+								</label>
+								<Input
+									id='couponCode'
+									value={couponCode}
+									onChange={e => setCouponCode(e.target.value.toUpperCase())}
+									maxLength={64}
+									autoComplete='off'
+									placeholder='SUMMER26'
+									className='h-12 sm:max-w-xs rounded-xl bg-gray-50/50 border-gray-200 uppercase'
+								/>
+								<p className='text-xs text-gray-500'>
+									Chegirma keyingi qadamda, to'lovdan oldin ko'rsatiladi.
+								</p>
+							</div>
+						</AddressStep>
 					)}
 
 					{step === 2 && clientSecret && orderId && totals && (
@@ -118,6 +143,7 @@ export default function CheckoutClient({
 							<PaymentStep
 								orderId={orderId}
 								{...totals}
+								couponCode={couponCode.trim()}
 								onBack={() => setStep(1)}
 							/>
 						</Elements>

@@ -244,6 +244,12 @@ export default function OrderDetailsClient({
 							<span>Qidiruv summasi (Subtotal)</span>
 							<span className='font-mono'>${order.subtotal.toFixed(2)}</span>
 						</div>
+						{order.discount > 0 && (
+							<div className='flex justify-between text-sm text-emerald-600 font-medium'>
+								<span>Kupon ({order.couponCode})</span>
+								<span className='font-mono'>-${order.discount.toFixed(2)}</span>
+							</div>
+						)}
 						<div className='flex justify-between text-sm text-gray-600'>
 							<span>Soliq (Tax)</span>
 							<span className='font-mono'>${order.tax.toFixed(2)}</span>

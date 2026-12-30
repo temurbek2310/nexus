@@ -19,6 +19,9 @@ const OrderSchema = new Schema(
 		shipping: { type: Number, required: true },
 		total: { type: Number, required: true },
 		savings: { type: Number, default: 0 },
+		coupon: { type: Schema.Types.ObjectId, ref: 'Coupon' },
+		couponCode: { type: String },
+		discount: { type: Number, default: 0 }, // Kupon chegirmasi
 		paymentStatus: {
 			type: String,
 			enum: ['Kutilmoqda', "To'landi", 'Xatolik'],

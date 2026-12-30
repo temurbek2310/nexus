@@ -23,6 +23,7 @@ interface AddressStepProps {
 	selectedAddressId: string
 	onSelectAddress: (id: string) => void
 	onNext: () => void
+	children?: React.ReactNode
 }
 
 export default function AddressStep({
@@ -30,6 +31,7 @@ export default function AddressStep({
 	selectedAddressId,
 	onSelectAddress,
 	onNext,
+	children,
 }: AddressStepProps) {
 	const [addressList, setAddressList] = useState<Address[]>(addresses)
 	const [isAddingNew, setIsAddingNew] = useState(addresses.length === 0)
@@ -284,6 +286,8 @@ export default function AddressStep({
 							)
 						})}
 					</div>
+
+					{children}
 
 					<div className='mt-6 pt-6 border-t border-gray-100 flex justify-stretch sm:justify-end'>
 						<Button
