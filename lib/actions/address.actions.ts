@@ -17,9 +17,8 @@ export interface AddressParams {
 }
 
 // Yordamchi funksiya: Autentifikatsiyadan o'tgan Mongo User ni aniqlash
-async function getAuthenticatedUser(providedClerkId?: string) {
-	const { userId } = await auth()
-	const clerkId = userId || providedClerkId
+async function getAuthenticatedUser() {
+	const { userId: clerkId } = await auth()
 
 	if (!clerkId) {
 		throw new Error('Avtorizatsiyadan oʻtilmagan. Iltimos, tizimga kiring.')
@@ -66,13 +65,10 @@ function validateAddressData(data: AddressParams) {
 	}
 }
 
-export async function createAddress(
-	addressData: AddressParams,
-	clerkId?: string,
-) {
+export async function createAddress(addressData: AddressParams) {
 	try {
 		await connectToDatabase()
-		const user = await getAuthenticatedUser(clerkId)
+		const user = await getAuthenticatedUser()
 		const cleanData = validateAddressData(addressData)
 
 		// Agar ushbu manzil asosiy deb belgilansa, avvalgi manzillarni asosiy emas holatga o'tkazish
@@ -106,11 +102,10 @@ export async function createAddress(
 export async function updateAddress(
 	addressId: string,
 	addressData: AddressParams,
-	clerkId?: string,
 ) {
 	try {
 		await connectToDatabase()
-		const user = await getAuthenticatedUser(clerkId)
+		const user = await getAuthenticatedUser()
 		const cleanData = validateAddressData(addressData)
 
 		if (cleanData.isDefault) {
@@ -142,10 +137,10 @@ export async function updateAddress(
 	}
 }
 
-export async function getUserAddresses(clerkId?: string) {
+export async function getUserAddresses() {
 	try {
 		await connectToDatabase()
-		const user = await getAuthenticatedUser(clerkId)
+		const user = await getAuthenticatedUser()
 
 		// Asosiy manzil birinchi chiqishi uchun isDefault bo'yicha ham tartiblash
 		const addresses = await Address.find({ user: user._id }).sort({
@@ -159,10 +154,10 @@ export async function getUserAddresses(clerkId?: string) {
 	}
 }
 
-export async function setAsDefaultAddress(id: string, clerkId?: string) {
+export async function setAsDefaultAddress(id: string) {
 	try {
 		await connectToDatabase()
-		const user = await getAuthenticatedUser(clerkId)
+		const user = await getAuthenticatedUser()
 
 		// Tekshirish: Manzil haqiqatan shu user ga tegishlimi
 		const address = await Address.findOne({ _id: id, user: user._id })
@@ -184,10 +179,10 @@ export async function setAsDefaultAddress(id: string, clerkId?: string) {
 	}
 }
 
-export async function deleteAddress(id: string, clerkId?: string) {
+export async function deleteAddress(id: string) {
 	try {
 		await connectToDatabase()
-		const user = await getAuthenticatedUser(clerkId)
+		const user = await getAuthenticatedUser()
 
 		// Xavfsizlik: Faqat o'z manzilini o'chira olishi kerak
 		const deletedAddress = await Address.findOneAndDelete({

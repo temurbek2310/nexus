@@ -12,9 +12,9 @@ async function AddressesDataFetcher() {
 		redirect('/')
 	}
 
-	const addresses = await getUserAddresses(userId)
+	const addresses = await getUserAddresses()
 
-	return <AddressesClient initialAddresses={addresses} clerkId={userId} />
+	return <AddressesClient initialAddresses={addresses} />
 }
 
 // 2. Asosiy Sahifa (Static Qobiq)

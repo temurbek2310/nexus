@@ -1,9 +1,12 @@
 import { getAllOrdersAdmin } from '@/lib/actions/order.actions'
+import { requireAdminPage } from '@/lib/auth'
 import AdminDashboardClient from '../_components/admin-dashboard-client'
 
 export const dynamic = 'force-dynamic'
 
 export default async function AdminDashboardPage() {
+	await requireAdminPage()
+
 	// Avval yozgan funksiyamizni chaqiramiz
 	const result = await getAllOrdersAdmin()
 

@@ -1,5 +1,6 @@
 'use server'
 
+import { requireAdmin } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
 import Category from '../models/category.model'
 import { connectToDatabase } from '../mongoose'
@@ -17,6 +18,7 @@ export interface ICategory {
 // 1. Yangi kategoriya yaratish (Sizda bor)
 export async function createCategory(data: Partial<ICategory>) {
 	try {
+		await requireAdmin()
 		await connectToDatabase()
 		const newCategory = await Category.create(data)
 		revalidatePath('/admin/categories')
@@ -29,6 +31,7 @@ export async function createCategory(data: Partial<ICategory>) {
 // 2. Kategoriyani tahrirlash (Sizda bor)
 export async function updateCategory(id: string, data: Partial<ICategory>) {
 	try {
+		await requireAdmin()
 		await connectToDatabase()
 		const updatedCategory = await Category.findByIdAndUpdate(id, data, {
 			new: true,
@@ -66,6 +69,7 @@ export async function getCategories({ query = '' }: { query?: string }) {
 // 4. YANGLIK: Kategoriyani o'chirish
 export async function deleteCategory(id: string) {
 	try {
+		await requireAdmin()
 		await connectToDatabase()
 		await Category.findByIdAndDelete(id)
 		revalidatePath('/admin/categories')

@@ -1,5 +1,6 @@
 import { getCategories } from '@/lib/actions/category.actions'
 import { getProducts } from '@/lib/actions/product.actions'
+import { requireAdminPage } from '@/lib/auth'
 import { Suspense } from 'react'
 import ProductsClient from './_components/ProductsClient'
 
@@ -26,7 +27,9 @@ async function ProductsData({ searchParams }: PageProps) {
 	)
 }
 
-export default function AdminProductsPage({ searchParams }: PageProps) {
+export default async function AdminProductsPage({ searchParams }: PageProps) {
+	await requireAdminPage()
+
 	return (
 		<Suspense
 			fallback={

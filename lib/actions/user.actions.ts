@@ -1,5 +1,6 @@
 'use server'
 
+import { requireAdmin } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
 import { connection } from 'next/server'
 import User from '../models/user.model'
@@ -17,23 +18,6 @@ export interface IUser {
 	createdAt: string
 }
 
-interface CreateUserParams {
-	clerkId: string
-	email: string
-	username?: string
-	firstName?: string
-	lastName?: string
-	photo?: string
-}
-
-interface UpdateUserParams {
-	username?: string
-	firstName?: string
-	lastName?: string
-	photo?: string
-	email?: string
-}
-
 export async function getUsers({
 	query = '',
 	page = 1,
@@ -44,6 +28,7 @@ export async function getUsers({
 	limit?: number
 }) {
 	try {
+		await requireAdmin()
 		await connection()
 		await connectToDatabase()
 
@@ -80,63 +65,22 @@ export async function getUsers({
 	}
 }
 
-export async function toggleUserRole(id: string, currentRole: string) {
+export async function toggleUserRole(id: string) {
 	try {
-		await connectToDatabase()
-		const newRole = currentRole === 'admin' ? 'user' : 'admin'
-		await User.findByIdAndUpdate(id, { role: newRole })
+		const admin = await requireAdmin()
+		// Oxirgi admin o'zini tasodifan bloklab qo'ymasligi uchun
+		if (admin._id.toString() === id) {
+			throw new Error("O'z rolingizni o'zgartira olmaysiz")
+		}
+
+		const user = await User.findById(id)
+		if (!user) throw new Error('Foydalanuvchi topilmadi')
+		user.role = user.role === 'admin' ? 'user' : 'admin'
+		await user.save()
 		revalidatePath('/admin/users')
 	} catch (error: unknown) {
 		throw new Error(
 			`Rolni o'zgartirishda xatolik: ${error instanceof Error ? error.message : String(error)}`,
-		)
-	}
-}
-
-export async function createUser(user: CreateUserParams): Promise<IUser> {
-	try {
-		await connectToDatabase()
-		const newUser = await User.create(user)
-		return JSON.parse(JSON.stringify(newUser))
-	} catch (error: unknown) {
-		console.error('User yaratishda xatolik:', error)
-		throw new Error(
-			`User yaratishda xatolik: ${error instanceof Error ? error.message : String(error)}`,
-		)
-	}
-}
-
-export async function updateUser(
-	clerkId: string,
-	user: UpdateUserParams,
-): Promise<IUser> {
-	try {
-		await connectToDatabase()
-		const updatedUser = await User.findOneAndUpdate({ clerkId }, user, {
-			new: true,
-		})
-		if (!updatedUser) throw new Error('User update failed')
-		return JSON.parse(JSON.stringify(updatedUser))
-	} catch (error: unknown) {
-		console.error('User yangilashda xatolik:', error)
-		throw new Error(
-			`User yangilashda xatolik: ${error instanceof Error ? error.message : String(error)}`,
-		)
-	}
-}
-
-export async function deleteUser(clerkId: string): Promise<IUser | null> {
-	try {
-		await connectToDatabase()
-		const userToDelete = await User.findOne({ clerkId })
-		if (!userToDelete) throw new Error('User not found')
-		const deletedUser = await User.findByIdAndDelete(userToDelete._id)
-		revalidatePath('/')
-		return deletedUser ? JSON.parse(JSON.stringify(deletedUser)) : null
-	} catch (error: unknown) {
-		console.error("User o'chirishda xatolik:", error)
-		throw new Error(
-			`User o'chirishda xatolik: ${error instanceof Error ? error.message : String(error)}`,
 		)
 	}
 }

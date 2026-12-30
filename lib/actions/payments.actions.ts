@@ -1,73 +1,107 @@
 'use server'
 
+import { requireUser } from '@/lib/auth'
+import Address from '@/lib/models/address.model'
 import Order from '@/lib/models/order.model'
-import User from '@/lib/models/user.model'
-import { connectToDatabase } from '@/lib/mongoose'
-import { auth } from '@clerk/nextjs/server'
-import Stripe from 'stripe'
+import Product from '@/lib/models/product.model'
+import { calculateTotals, unitPrice } from '@/lib/pricing'
+import { getStripe } from '@/lib/stripe'
+import { isValidObjectId } from 'mongoose'
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	apiVersion: '2026-08-26.dahlia' as any,
-})
-
-interface OrderCartItem {
+interface CheckoutItem {
 	id: string
-	name: string
-	brand: string
-	price: number
 	quantity: number
-	image: string
 }
 
+interface CheckoutProduct {
+	_id: { toString(): string }
+	title: string
+	price: number
+	discountPrice?: number | null
+	images?: string[]
+	specs?: { key?: string; value?: string }[]
+}
+
+const isId = (value: unknown): value is string =>
+	typeof value === 'string' && isValidObjectId(value)
+
+// Brauzerdan faqat mahsulot ID si va soni qabul qilinadi. Narx, nom va jami
+// summa har doim bazadan hisoblanadi.
 export async function createPaymentIntent({
 	addressId,
-	cartItems,
-	subtotal,
-	tax,
-	shipping,
-	total,
-	savings,
+	items,
 }: {
 	addressId: string
-	cartItems: OrderCartItem[]
-	subtotal: number
-	tax: number
-	shipping: number
-	total: number
-	savings: number
+	items: CheckoutItem[]
 }) {
 	try {
-		await connectToDatabase()
-		const { userId } = await auth()
-		if (!userId) throw new Error("Autentifikatsiyadan o'tilmagan")
+		const user = await requireUser()
 
-		const user = await User.findOne({ clerkId: userId })
-		if (!user) throw new Error('Foydalanuvchi topilmadi')
+		if (!isId(addressId)) return { error: 'Iltimos, manzilni tanlang' }
+		const address = await Address.findOne({ _id: addressId, user: user._id })
+		if (!address) return { error: 'Manzil topilmadi' }
 
-		// Dastlabki "Kutilmoqda" statusli buyurtmani yaratish
+		if (!Array.isArray(items) || items.length === 0) {
+			return { error: "Savatingiz bo'sh" }
+		}
+
+		const quantities = new Map<string, number>()
+		for (const item of items) {
+			if (
+				!isId(item?.id) ||
+				!Number.isSafeInteger(item.quantity) ||
+				item.quantity < 1
+			) {
+				return { error: "Savatdagi ma'lumotlar noto'g'ri" }
+			}
+			quantities.set(item.id, (quantities.get(item.id) ?? 0) + item.quantity)
+		}
+
+		const products: CheckoutProduct[] = await Product.find({
+			_id: { $in: [...quantities.keys()] },
+			status: 'Faol',
+		}).lean()
+
+		if (products.length !== quantities.size) {
+			return {
+				error:
+					"Savatdagi ba'zi mahsulotlar endi sotuvda yo'q. Savatni yangilang.",
+			}
+		}
+
+		const lines = products.map(product => ({
+			product,
+			quantity: quantities.get(product._id.toString())!,
+		}))
+		const { totalCents, ...totals } = calculateTotals(
+			lines.map(({ product, quantity }) => ({
+				price: product.price,
+				discountPrice: product.discountPrice,
+				quantity,
+			})),
+		)
+
 		const newOrder = await Order.create({
 			user: user._id,
-			address: addressId,
-			items: cartItems.map(item => ({
-				product: item.id,
-				name: item.name,
-				brand: item.brand,
-				price: item.price,
-				quantity: item.quantity,
-				image: item.image,
+			address: address._id,
+			items: lines.map(({ product, quantity }) => ({
+				product: product._id,
+				name: product.title,
+				brand:
+					product.specs?.find(s =>
+						['brend', 'brand'].includes(s.key?.toLowerCase() ?? ''),
+					)?.value || 'NEXUS',
+				price: unitPrice(product),
+				quantity,
+				image: product.images?.[0] || '/placeholder.png',
 			})),
-			subtotal,
-			tax,
-			shipping,
-			total,
-			savings,
+			...totals,
 			paymentStatus: 'Kutilmoqda',
 			orderStatus: 'Qabul qilindi',
 		})
 
-		const paymentIntent = await stripe.paymentIntents.create({
-			amount: Math.round(total * 100), // <--- * 100 bo'lishi kerak
+		const paymentIntent = await getStripe().paymentIntents.create({
+			amount: totalCents,
 			currency: 'usd',
 			metadata: {
 				orderId: newOrder._id.toString(),
@@ -83,14 +117,11 @@ export async function createPaymentIntent({
 
 		return {
 			clientSecret: paymentIntent.client_secret,
-			orderId: newOrder._id.toString(),
+			orderId: newOrder._id.toString() as string,
+			totals,
 		}
 	} catch (error: unknown) {
 		console.error('PaymentIntent xatoligi:', error)
-		const msg =
-			error instanceof Error
-				? error.message
-				: "To'lovni boshlashda xatolik yuz berdi"
-		throw new Error(msg)
+		return { error: "To'lovni boshlashda xatolik yuz berdi" }
 	}
 }

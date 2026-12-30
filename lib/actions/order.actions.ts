@@ -1,71 +1,86 @@
 'use server'
 
+import { requireAdmin, requireUser } from '@/lib/auth'
 import '@/lib/models/address.model'
 import Order from '@/lib/models/order.model'
 import Transaction from '@/lib/models/transaction.model'
 import User from '@/lib/models/user.model'
 import { connectToDatabase } from '@/lib/mongoose'
+import { getStripe } from '@/lib/stripe'
 import { auth } from '@clerk/nextjs/server'
 import { revalidatePath } from 'next/cache'
-import Stripe from 'stripe'
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	apiVersion: '2026-08-26.dahlia' as any,
-})
+import { isValidObjectId } from 'mongoose'
 
 // ---------------------------------------------
 // FOYDALANUVCHILAR (USERS) UCHUN FUNKSIYALAR
 // ---------------------------------------------
 
+// Buyurtma faqat Stripe pul to'liq tushganini tasdiqlasa "To'landi" bo'ladi
 export async function completeOrder(orderId: string) {
 	try {
-		await connectToDatabase()
-		const order = await Order.findById(orderId)
-		if (!order) throw new Error('Buyurtma topilmadi')
+		const user = await requireUser()
+
+		const order =
+			typeof orderId === 'string' && isValidObjectId(orderId)
+				? await Order.findOne({ _id: orderId, user: user._id })
+				: null
+		if (!order) return { error: 'Buyurtma topilmadi' }
 
 		let transaction = await Transaction.findOne({ order: order._id })
 
-		if (order.paymentStatus !== "To'landi") {
-			let receiptUrl = ''
-			let cardBrand = ''
-			let cardLast4 = ''
+		if (order.paymentStatus !== "To'landi" || !transaction) {
+			if (!order.stripeSessionId) return { error: "To'lov topilmadi" }
 
-			if (order.stripeSessionId) {
-				const paymentIntent = await stripe.paymentIntents.retrieve(
-					order.stripeSessionId,
-					{ expand: ['latest_charge'] },
-				)
+			const paymentIntent = await getStripe().paymentIntents.retrieve(
+				order.stripeSessionId,
+				{ expand: ['latest_charge'] },
+			)
 
-				const charge = paymentIntent.latest_charge as
-					| Stripe.Charge
-					| string
-					| null
-					| undefined
-
-				if (charge && typeof charge !== 'string') {
-					receiptUrl = charge.receipt_url || ''
-					cardBrand = charge.payment_method_details?.card?.brand || ''
-					cardLast4 = charge.payment_method_details?.card?.last4 || ''
+			if (paymentIntent.status === 'processing') {
+				return {
+					error:
+						"To'lov hali qayta ishlanmoqda. Birozdan so'ng sahifani yangilang.",
 				}
 			}
+			if (
+				paymentIntent.status !== 'succeeded' ||
+				paymentIntent.currency !== 'usd' ||
+				paymentIntent.amount_received !== Math.round(order.total * 100) ||
+				paymentIntent.metadata.orderId !== order._id.toString()
+			) {
+				return { error: "To'lov tasdiqlanmadi" }
+			}
 
-			order.paymentStatus = "To'landi"
-			// TO'G'RILANDI: orderStatus uchun Mongoose enum ro'yxatida bor qiymat berildi
-			order.orderStatus = 'Qabul qilindi'
-			await order.save()
+			const charge =
+				typeof paymentIntent.latest_charge === 'object'
+					? paymentIntent.latest_charge
+					: null
 
-			transaction = await Transaction.create({
-				order: order._id,
-				user: order.user,
-				stripePaymentIntentId: order.stripeSessionId || 'manual_intent',
-				amount: order.total,
-				currency: 'usd',
-				status: 'success',
-				receiptUrl: receiptUrl,
-				cardBrand: cardBrand,
-				cardLast4: cardLast4,
-			})
+			if (order.paymentStatus !== "To'landi") {
+				order.paymentStatus = "To'landi"
+				order.orderStatus = 'Qabul qilindi'
+				await order.save()
+			}
+
+			try {
+				// _id buyurtmaniki bilan bir xil: sahifa ikki marta ochilsa ham
+				// bitta to'lov uchun ikkita yozuv paydo bo'lmaydi
+				transaction = await Transaction.create({
+					_id: order._id,
+					order: order._id,
+					user: order.user,
+					stripePaymentIntentId: paymentIntent.id,
+					amount: order.total,
+					currency: 'usd',
+					status: 'success',
+					receiptUrl: charge?.receipt_url || '',
+					cardBrand: charge?.payment_method_details?.card?.brand || '',
+					cardLast4: charge?.payment_method_details?.card?.last4 || '',
+				})
+			} catch (error: unknown) {
+				if ((error as { code?: number }).code !== 11000) throw error
+				transaction = await Transaction.findOne({ order: order._id })
+			}
 		}
 
 		return {
@@ -74,9 +89,7 @@ export async function completeOrder(orderId: string) {
 		}
 	} catch (error: unknown) {
 		console.error('Buyurtmani yakunlashda xatolik:', error)
-		const msg =
-			error instanceof Error ? error.message : 'Buyurtmani tasdiqlashda xatolik'
-		throw new Error(msg)
+		return { error: "To'lovni tasdiqlashda xatolik" }
 	}
 }
 
@@ -138,6 +151,7 @@ export async function getOrderById(orderId: string) {
 
 export async function getAllOrdersAdmin() {
 	try {
+		await requireAdmin()
 		await connectToDatabase()
 
 		const orders = await Order.find()
@@ -211,6 +225,7 @@ export async function updateOrderStatusAdmin(
 	newStatus: string,
 ) {
 	try {
+		await requireAdmin()
 		await connectToDatabase()
 
 		await Order.findByIdAndUpdate(orderId, { orderStatus: newStatus })
@@ -228,6 +243,7 @@ export async function updateOrderStatusAdmin(
 
 export async function getOrderByIdAdmin(orderId: string) {
 	try {
+		await requireAdmin()
 		await connectToDatabase()
 
 		// Admin har qanday buyurtmani ko'ra olishi kerak

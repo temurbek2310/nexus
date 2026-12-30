@@ -1,4 +1,5 @@
 import { getCategories } from '@/lib/actions/category.actions'
+import { requireAdminPage } from '@/lib/auth'
 import { Suspense } from 'react'
 import CategoriesClient from './_components/CategoriesClient'
 
@@ -16,7 +17,9 @@ async function CategoriesData({ searchParams }: PageProps) {
 	return <CategoriesClient initialCategories={categories} query={query} />
 }
 
-export default function AdminCategoriesPage({ searchParams }: PageProps) {
+export default async function AdminCategoriesPage({ searchParams }: PageProps) {
+	await requireAdminPage()
+
 	return (
 		<Suspense
 			fallback={

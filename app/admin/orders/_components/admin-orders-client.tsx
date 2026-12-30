@@ -327,7 +327,7 @@ export default function AdminOrdersClient({
 												<Select
 													value={order.status}
 													onValueChange={val =>
-														handleStatusChange(order.id, val)
+														val && handleStatusChange(order.id, val)
 													}
 													disabled={isUpdating}
 												>

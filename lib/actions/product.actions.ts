@@ -1,5 +1,6 @@
 'use server'
 
+import { requireAdmin } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
 import Category from '../models/category.model'
 import Product from '../models/product.model'
@@ -21,6 +22,7 @@ export interface IProduct {
 // 1. Yangi mahsulot yaratish
 export async function createProduct(data: Partial<IProduct>) {
 	try {
+		await requireAdmin()
 		await connectToDatabase()
 		const newProduct = await Product.create(data)
 
@@ -46,6 +48,7 @@ export async function createProduct(data: Partial<IProduct>) {
 // 2. Mahsulotni tahrirlash
 export async function updateProduct(id: string, data: Partial<IProduct>) {
 	try {
+		await requireAdmin()
 		await connectToDatabase()
 
 		// 1. Tahrirlashdan oldin eski mahsulot ma'lumotini topib olamiz
@@ -105,6 +108,7 @@ export async function getProducts({ query = '' }: { query?: string }) {
 // 4. Mahsulotni o'chirish
 export async function deleteProduct(id: string) {
 	try {
+		await requireAdmin()
 		await connectToDatabase()
 
 		const productToDelete = await Product.findById(id)

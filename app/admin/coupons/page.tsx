@@ -1,4 +1,5 @@
 import { getCoupons } from '@/lib/actions/coupon.actions'
+import { requireAdminPage } from '@/lib/auth'
 import { Suspense } from 'react'
 import CouponsClient from './_components/CouponsClient'
 
@@ -9,7 +10,9 @@ async function CouponsData() {
 }
 
 // 2. Asosiy Sahifa (Foydalanuvchiga darhol ko'rinadi)
-export default function AdminCouponsPage() {
+export default async function AdminCouponsPage() {
+	await requireAdminPage()
+
 	return (
 		<Suspense
 			fallback={

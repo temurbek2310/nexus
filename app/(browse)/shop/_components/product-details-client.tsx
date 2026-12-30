@@ -255,7 +255,7 @@ export default function ProductDetailsClient({
 							</Button>
 
 							<WishlistButton
-								product={product}
+								product={{ ...product, image: product.images[0] }}
 								variant='full'
 								className='h-14 rounded-2xl'
 							/>
