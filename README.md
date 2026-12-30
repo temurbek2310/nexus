@@ -1,36 +1,68 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+<h1 align="center">NEXUS</h1>
 
-## Getting Started
+<p align="center">An online electronics shop with a storefront, customer accounts, card checkout and an admin panel. The interface is in Uzbek.</p>
 
-First, run the development server:
+<p align="center"><b><a href="https://nexusormo.vercel.app">Open the live site</a></b></p>
+
+<p align="center"><a href="https://nexusormo.vercel.app"><img src="docs/preview.jpg" width="100%" alt="NEXUS home page with a camera and the headline in Uzbek"></a></p>
+
+## Features
+
+**Shop**
+- Catalogue with search, category and price filters, sorting and pages
+- Product pages, discounts, wishlist and a cart that is remembered in the browser
+- Checkout with saved delivery addresses and Stripe card payment
+
+**Customer account**
+- Orders, payments, addresses, wishlist and profile settings
+
+**Admin panel**
+- Manage products, categories, coupons, orders and users
+- Image uploads for products and categories
+- Only users with the `admin` role can open it
+
+Prices, tax and totals are calculated on the server. An order is marked paid only after Stripe confirms the full amount.
+
+## Tech stack
+
+Next.js 16, React 19, TypeScript, Tailwind CSS 4, MongoDB with Mongoose, Clerk (sign-in), Stripe (payments), UploadThing (images) and Zustand (cart and wishlist).
+
+## Run locally
 
 ```bash
+git clone https://github.com/temurbek2310/nexus.git
+cd nexus
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Create `.env.local` first:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variable | What it is for |
+|---|---|
+| `MONGODB_URI` | MongoDB connection string |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Sign-in |
+| `CLERK_WEBHOOK_SECRET` | Copies new Clerk users into the database |
+| `STRIPE_SECRET_KEY`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Card payments. The site runs without them, but checkout does not |
+| `UPLOADTHING_TOKEN` | Image uploads in the admin panel |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Point a Clerk webhook at `/api/webhooks/clerk` for the user created, updated and deleted events. To make the first admin, set `role` to `admin` on that user in the `users` collection.
 
-## Learn More
+## Project structure
 
-To learn more about Next.js, take a look at the following resources:
+```text
+app/(browse)/     storefront, cart, checkout and sign-in
+app/dashboard/    customer account
+app/admin/        admin panel
+lib/actions/      server actions
+lib/models/       database models
+lib/auth.ts       sign-in and admin checks
+lib/pricing.ts    tax, shipping and totals
+store/            cart and wishlist state
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Known limits
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- If a customer closes the tab before the success page loads, the order stays unpaid.
+- Stock is not checked or reduced at checkout.
+- Coupons can be managed in the admin panel but are not applied at checkout.
